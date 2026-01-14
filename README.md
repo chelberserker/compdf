@@ -2,8 +2,7 @@
 
 A simple, standalone Python application to compress PDF files on Ubuntu using the powerful Ghostscript engine.
 
-![PDF Compressor](https://placehold.co/600x400?text=PDF+Compressor+UI)
-*(Note: Screenshot placeholder)*
+![PDF Compressor](interface.png)
 
 ## Features
 
