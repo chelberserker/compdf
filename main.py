@@ -3,80 +3,32 @@ from tkinter import filedialog, messagebox
 import threading
 import os
 from compressor import PDFCompressor, CompressionLevel
+from manipulator import PDFManipulator
 
-ctk.set_appearance_mode("System")  # Modes: "System" (standard), "Dark", "Light"
-ctk.set_default_color_theme("blue")  # Themes: "blue" (standard), "green", "dark-blue"
+ctk.set_appearance_mode("System")
+ctk.set_default_color_theme("blue")
 
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
 
-        self.title("PDF Compressor")
-        self.geometry("600x450")
+        self.title("PDF Multi-Tool")
+        self.geometry("800x600")
+        
         self.compressor = PDFCompressor()
+        self.manipulator = PDFManipulator()
 
-        # Grid configuration
         self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(4, weight=1) # Spacer row
+        self.grid_rowconfigure(0, weight=1)
 
-        # Header
-        self.header_label = ctk.CTkLabel(self, text="PDF Compressor", font=ctk.CTkFont(size=24, weight="bold"))
-        self.header_label.grid(row=0, column=0, padx=20, pady=(20, 10))
+        # Tab View
+        self.tab_view = ctk.CTkTabview(self)
+        self.tab_view.grid(row=0, column=0, padx=20, pady=20, sticky="nsew")
 
-        # Input File Selection
-        self.input_frame = ctk.CTkFrame(self)
-        self.input_frame.grid(row=1, column=0, padx=20, pady=10, sticky="ew")
-        
-        self.input_label = ctk.CTkLabel(self.input_frame, text="Input PDF:")
-        self.input_label.pack(side="left", padx=10, pady=10)
-        
-        self.input_entry = ctk.CTkEntry(self.input_frame, placeholder_text="Select a PDF file...")
-        self.input_entry.pack(side="left", fill="x", expand=True, padx=(0, 10), pady=10)
-        
-        self.browse_btn = ctk.CTkButton(self.input_frame, text="Browse", width=80, command=self.browse_file)
-        self.browse_btn.pack(side="right", padx=10, pady=10)
-
-        # File Info
-        self.info_frame = ctk.CTkFrame(self, fg_color="transparent")
-        self.info_frame.grid(row=2, column=0, padx=20, pady=(0, 10), sticky="ew")
-        
-        self.original_size_label = ctk.CTkLabel(self.info_frame, text="Original Size: -", text_color="gray")
-        self.original_size_label.pack(side="left", padx=10)
-        
-        self.final_size_label = ctk.CTkLabel(self.info_frame, text="Compressed Size: -", text_color="gray")
-        self.final_size_label.pack(side="right", padx=10)
-
-        # Settings
-        self.settings_frame = ctk.CTkFrame(self)
-        self.settings_frame.grid(row=3, column=0, padx=20, pady=10, sticky="ew")
-
-        self.level_label = ctk.CTkLabel(self.settings_frame, text="Compression:")
-        self.level_label.pack(side="left", padx=10, pady=10)
-
-        self.level_var = ctk.StringVar(value="Screen (72 dpi) [Smallest]")
-        self.level_map = {
-            "Screen (72 dpi) [Smallest]": CompressionLevel.SCREEN,
-            "Ebook (150 dpi) [Medium]": CompressionLevel.EBOOK,
-            "Printer (300 dpi) [High]": CompressionLevel.PRINTER,
-            "Prepress (300 dpi) [Best]": CompressionLevel.PREPRESS
-        }
-        self.level_menu = ctk.CTkOptionMenu(self.settings_frame, values=list(self.level_map.keys()), variable=self.level_var)
-        self.level_menu.pack(side="left", padx=10, pady=10)
-
-        # Action
-        self.compress_btn = ctk.CTkButton(self, text="Compress PDF", command=self.start_compression, height=40, font=ctk.CTkFont(size=16, weight="bold"))
-        self.compress_btn.grid(row=4, column=0, padx=20, pady=20)
-
-        # Status
-        self.status_label = ctk.CTkLabel(self, text="Ready", text_color="gray")
-        self.status_label.grid(row=6, column=0, padx=20, pady=10)
-        
-        self.progress_bar = ctk.CTkProgressBar(self)
-        self.progress_bar.grid(row=7, column=0, padx=20, pady=(0, 20), sticky="ew")
-        self.progress_bar.set(0)
-
-        self.current_output_path = None # Store output path to check size later
-
+        self.setup_compress_tab()
+        self.setup_merge_tab()
+        self.setup_split_tab()
+        self.setup_convert_tab()
 
     def format_size(self, size_bytes):
         for unit in ['B', 'KB', 'MB', 'GB']:
@@ -85,84 +37,246 @@ class App(ctk.CTk):
             size_bytes /= 1024.0
         return f"{size_bytes:.1f} TB"
 
-    def browse_file(self):
-        filename = filedialog.askopenfilename(filetypes=[("PDF Files", "*.pdf")])
-        if filename:
-            self.input_entry.delete(0, "end")
-            self.input_entry.insert(0, filename)
-            
-            # Update Original Size
+    # --- COMPRESS TAB ---
+    def setup_compress_tab(self):
+        tab = self.tab_view.add("Compress")
+        tab.grid_columnconfigure(0, weight=1)
+        
+        ctk.CTkLabel(tab, text="Decrease PDF File Size", font=("Arial", 18, "bold")).grid(row=0, column=0, pady=10)
+
+        # Input
+        input_frame = ctk.CTkFrame(tab)
+        input_frame.grid(row=1, column=0, padx=20, pady=10, sticky="ew")
+        
+        self.comp_input = ctk.CTkEntry(input_frame, placeholder_text="Select PDF...")
+        self.comp_input.pack(side="left", fill="x", expand=True, padx=10, pady=10)
+        ctk.CTkButton(input_frame, text="Browse", width=80, command=self.browse_compress).pack(side="right", padx=10)
+
+        # Info
+        self.comp_info_frame = ctk.CTkFrame(tab, fg_color="transparent")
+        self.comp_info_frame.grid(row=2, column=0, padx=20, pady=5, sticky="ew")
+        self.comp_orig_lbl = ctk.CTkLabel(self.comp_info_frame, text="Original: -", text_color="gray")
+        self.comp_orig_lbl.pack(side="left", padx=10)
+        self.comp_final_lbl = ctk.CTkLabel(self.comp_info_frame, text="Compressed: -", text_color="gray")
+        self.comp_final_lbl.pack(side="right", padx=10)
+
+        # Settings
+        settings_frame = ctk.CTkFrame(tab)
+        settings_frame.grid(row=3, column=0, padx=20, pady=10, sticky="ew")
+        
+        ctk.CTkLabel(settings_frame, text="Level:").pack(side="left", padx=10)
+        self.comp_level_var = ctk.StringVar(value="Screen (72 dpi)")
+        self.comp_level_map = {
+            "Screen (72 dpi)": CompressionLevel.SCREEN,
+            "Ebook (150 dpi)": CompressionLevel.EBOOK,
+            "Printer (300 dpi)": CompressionLevel.PRINTER,
+            "Prepress (300 dpi)": CompressionLevel.PREPRESS
+        }
+        ctk.CTkOptionMenu(settings_frame, values=list(self.comp_level_map.keys()), variable=self.comp_level_var).pack(side="left", padx=10, pady=10)
+
+        ctk.CTkButton(tab, text="Compress PDF", command=self.run_compress, height=40).grid(row=4, column=0, pady=20)
+        
+        self.comp_status = ctk.CTkLabel(tab, text="Ready", text_color="gray")
+        self.comp_status.grid(row=5, column=0)
+        
+        self.comp_progress = ctk.CTkProgressBar(tab)
+        self.comp_progress.grid(row=6, column=0, padx=20, pady=10, sticky="ew")
+        self.comp_progress.set(0)
+
+    def browse_compress(self):
+        f = filedialog.askopenfilename(filetypes=[("PDF", "*.pdf")])
+        if f:
+            self.comp_input.delete(0, "end")
+            self.comp_input.insert(0, f)
             try:
-                size = os.path.getsize(filename)
-                self.original_size_label.configure(text=f"Original Size: {self.format_size(size)}", text_color="black")
-                # Reset final size
-                self.final_size_label.configure(text="Compressed Size: -", text_color="gray")
-            except OSError:
-                self.original_size_label.configure(text="Original Size: Error", text_color="red")
+                self.comp_orig_lbl.configure(text=f"Original: {self.format_size(os.path.getsize(f))}", text_color="white")
+                self.comp_final_lbl.configure(text="Compressed: -", text_color="gray")
+            except: pass
 
-    def start_compression(self):
-        input_path = self.input_entry.get()
-        if not input_path or not os.path.exists(input_path):
-            messagebox.showerror("Error", "Please select a valid input PDF file.")
-            return
-
-        level_str = self.level_var.get()
-        level = self.level_map[level_str]
-
-        # Ask for output location
-        output_path = filedialog.asksaveasfilename(
-            defaultextension=".pdf",
-            filetypes=[("PDF Files", "*.pdf")],
-            initialfile=f"compressed_{os.path.basename(input_path)}"
-        )
-
-        if not output_path:
-            return # User cancelled
+    def run_compress(self):
+        inp = self.comp_input.get()
+        if not os.path.exists(inp): return
         
-        self.current_output_path = output_path
-        self.toggle_inputs(False)
-        self.status_label.configure(text="Compressing... Please wait.", text_color="blue")
-        self.progress_bar.start()
-        
-        # Reset final size display
-        self.final_size_label.configure(text="Compressed Size: calculating...", text_color="gray")
+        out = filedialog.asksaveasfilename(defaultextension=".pdf", initialfile=f"compressed_{os.path.basename(inp)}")
+        if not out: return
 
-        # Run in thread
-        threading.Thread(target=self.run_compression, args=(input_path, output_path, level), daemon=True).start()
-
-    def run_compression(self, input_path, output_path, level):
-        success = False
-        try:
-            success = self.compressor.compress(input_path, output_path, level)
-        except Exception as e:
-            print(f"Error: {e}")
+        self.comp_final_lbl.configure(text="Compressed: calculating...", text_color="gray")
+        self.comp_progress.start()
+        self.comp_status.configure(text="Compressing...", text_color="blue")
         
-        self.after(0, self.compression_finished, success)
-
-    def compression_finished(self, success):
-        self.progress_bar.stop()
-        self.progress_bar.set(0 if not success else 1)
-        self.toggle_inputs(True)
+        level = self.comp_level_map[self.comp_level_var.get()]
         
+        threading.Thread(target=self._compress_thread, args=(inp, out, level), daemon=True).start()
+
+    def _compress_thread(self, inp, out, level):
+        success = self.compressor.compress(inp, out, level)
+        self.after(0, self._compress_done, success, out)
+
+    def _compress_done(self, success, out_path):
+        self.comp_progress.stop()
         if success:
-            # Update Final Size
-            if self.current_output_path and os.path.exists(self.current_output_path):
-                size = os.path.getsize(self.current_output_path)
-                self.final_size_label.configure(text=f"Compressed Size: {self.format_size(size)}", text_color="green")
-            
-            self.status_label.configure(text="Compression Successful!", text_color="green")
-            messagebox.showinfo("Success", "PDF compressed successfully!")
+            self.comp_progress.set(1)
+            self.comp_status.configure(text="Success!", text_color="green")
+            if os.path.exists(out_path):
+                self.comp_final_lbl.configure(text=f"Compressed: {self.format_size(os.path.getsize(out_path))}", text_color="green")
+            messagebox.showinfo("Done", "Compression Complete")
         else:
-            self.final_size_label.configure(text="Compressed Size: Error", text_color="red")
-            self.status_label.configure(text="Compression Failed.", text_color="red")
-            messagebox.showerror("Error", "An error occurred during compression.")
+            self.comp_progress.set(0)
+            self.comp_status.configure(text="Failed", text_color="red")
+            messagebox.showerror("Error", "Compression Failed")
 
-    def toggle_inputs(self, enable):
-        state = "normal" if enable else "disabled"
-        self.browse_btn.configure(state=state)
-        self.compress_btn.configure(state=state)
-        self.level_menu.configure(state=state)
-        self.input_entry.configure(state=state)
+    # --- MERGE TAB ---
+    def setup_merge_tab(self):
+        tab = self.tab_view.add("Merge")
+        tab.grid_columnconfigure(0, weight=1)
+        tab.grid_rowconfigure(1, weight=1)
+
+        ctk.CTkLabel(tab, text="Merge Multiple PDFs", font=("Arial", 18, "bold")).grid(row=0, column=0, pady=10)
+
+        self.merge_files = []
+        self.merge_listbox = ctk.CTkTextbox(tab, height=200)
+        self.merge_listbox.grid(row=1, column=0, padx=20, pady=10, sticky="nsew")
+        self.merge_listbox.configure(state="disabled")
+
+        btn_frame = ctk.CTkFrame(tab, fg_color="transparent")
+        btn_frame.grid(row=2, column=0, pady=10)
+        
+        ctk.CTkButton(btn_frame, text="Add Files", command=self.add_merge_files).pack(side="left", padx=10)
+        ctk.CTkButton(btn_frame, text="Clear", command=self.clear_merge_files, fg_color="red").pack(side="left", padx=10)
+
+        ctk.CTkButton(tab, text="Merge Files", command=self.run_merge, height=40).grid(row=3, column=0, pady=20)
+        
+        self.merge_status = ctk.CTkLabel(tab, text="Ready", text_color="gray")
+        self.merge_status.grid(row=4, column=0)
+
+    def add_merge_files(self):
+        files = filedialog.askopenfilenames(filetypes=[("PDF", "*.pdf")])
+        if files:
+            self.merge_files.extend(files)
+            # Sort naturally helps with 001_, 002_
+            self.merge_files.sort()
+            self.update_merge_list()
+
+    def clear_merge_files(self):
+        self.merge_files = []
+        self.update_merge_list()
+
+    def update_merge_list(self):
+        self.merge_listbox.configure(state="normal")
+        self.merge_listbox.delete("0.0", "end")
+        for f in self.merge_files:
+            self.merge_listbox.insert("end", os.path.basename(f) + "\n")
+        self.merge_listbox.configure(state="disabled")
+
+    def run_merge(self):
+        if not self.merge_files: return
+        
+        out = filedialog.asksaveasfilename(defaultextension=".pdf", initialfile="merged.pdf")
+        if not out: return
+
+        self.merge_status.configure(text="Merging...", text_color="blue")
+        threading.Thread(target=self._merge_thread, args=(out,), daemon=True).start()
+
+    def _merge_thread(self, out):
+        success = self.manipulator.merge_pdfs(self.merge_files, out)
+        self.after(0, lambda: self.merge_status.configure(text="Done!" if success else "Failed", text_color="green" if success else "red"))
+        if success: self.after(0, messagebox.showinfo, "Success", "Files merged successfully!")
+
+    # --- SPLIT TAB ---
+    def setup_split_tab(self):
+        tab = self.tab_view.add("Split")
+        tab.grid_columnconfigure(0, weight=1)
+
+        ctk.CTkLabel(tab, text="Extract Pages from PDF", font=("Arial", 18, "bold")).grid(row=0, column=0, pady=10)
+
+        input_frame = ctk.CTkFrame(tab)
+        input_frame.grid(row=1, column=0, padx=20, pady=10, sticky="ew")
+        self.split_input = ctk.CTkEntry(input_frame, placeholder_text="Source PDF...")
+        self.split_input.pack(side="left", fill="x", expand=True, padx=10, pady=10)
+        ctk.CTkButton(input_frame, text="Browse", command=self.browse_split).pack(side="right", padx=10)
+
+        self.split_range_entry = ctk.CTkEntry(tab, placeholder_text="Pages (e.g. 1-3, 5, 8)")
+        self.split_range_entry.grid(row=2, column=0, padx=20, pady=10, sticky="ew")
+        
+        ctk.CTkLabel(tab, text="Format: 1-5 for range, 1,3,5 for specific pages", text_color="gray", font=("Arial", 12)).grid(row=3, column=0)
+
+        ctk.CTkButton(tab, text="Extract Pages", command=self.run_split, height=40).grid(row=4, column=0, pady=20)
+        self.split_status = ctk.CTkLabel(tab, text="Ready", text_color="gray")
+        self.split_status.grid(row=5, column=0)
+
+    def browse_split(self):
+        f = filedialog.askopenfilename(filetypes=[("PDF", "*.pdf")])
+        if f:
+            self.split_input.delete(0, "end")
+            self.split_input.insert(0, f)
+
+    def run_split(self):
+        inp = self.split_input.get()
+        ranges = self.split_range_entry.get()
+        if not os.path.exists(inp) or not ranges: return
+        
+        out = filedialog.asksaveasfilename(defaultextension=".pdf", initialfile="extracted.pdf")
+        if not out: return
+
+        self.split_status.configure(text="Splitting...", text_color="blue")
+        threading.Thread(target=self._split_thread, args=(inp, out, ranges), daemon=True).start()
+
+    def _split_thread(self, inp, out, ranges):
+        success = self.manipulator.split_pdf(inp, out, ranges)
+        self.after(0, lambda: self.split_status.configure(text="Done!" if success else "Failed", text_color="green" if success else "red"))
+        if success: self.after(0, messagebox.showinfo, "Success", "Pages extracted successfully!")
+
+    # --- CONVERT TAB ---
+    def setup_convert_tab(self):
+        tab = self.tab_view.add("Convert")
+        tab.grid_columnconfigure(0, weight=1)
+
+        ctk.CTkLabel(tab, text="Convert PDF to Images", font=("Arial", 18, "bold")).grid(row=0, column=0, pady=10)
+
+        input_frame = ctk.CTkFrame(tab)
+        input_frame.grid(row=1, column=0, padx=20, pady=10, sticky="ew")
+        self.conv_input = ctk.CTkEntry(input_frame, placeholder_text="Source PDF...")
+        self.conv_input.pack(side="left", fill="x", expand=True, padx=10, pady=10)
+        ctk.CTkButton(input_frame, text="Browse", command=self.browse_convert).pack(side="right", padx=10)
+
+        settings_frame = ctk.CTkFrame(tab)
+        settings_frame.grid(row=2, column=0, padx=20, pady=10, sticky="ew")
+        
+        self.conv_fmt_var = ctk.StringVar(value="png")
+        ctk.CTkOptionMenu(settings_frame, values=["png", "jpg"], variable=self.conv_fmt_var).pack(side="left", padx=10, pady=10)
+        
+        self.conv_dpi_entry = ctk.CTkEntry(settings_frame, placeholder_text="DPI (default 150)")
+        self.conv_dpi_entry.insert(0, "150")
+        self.conv_dpi_entry.pack(side="left", padx=10, pady=10)
+
+        ctk.CTkButton(tab, text="Convert to Images", command=self.run_convert, height=40).grid(row=3, column=0, pady=20)
+        self.conv_status = ctk.CTkLabel(tab, text="Ready", text_color="gray")
+        self.conv_status.grid(row=4, column=0)
+
+    def browse_convert(self):
+        f = filedialog.askopenfilename(filetypes=[("PDF", "*.pdf")])
+        if f:
+            self.conv_input.delete(0, "end")
+            self.conv_input.insert(0, f)
+
+    def run_convert(self):
+        inp = self.conv_input.get()
+        if not os.path.exists(inp): return
+        
+        out_prefix = filedialog.asksaveasfilename(initialfile="page", title="Save Images Prefix")
+        if not out_prefix: return
+
+        fmt = self.conv_fmt_var.get()
+        try: dpi = int(self.conv_dpi_entry.get())
+        except: dpi = 150
+
+        self.conv_status.configure(text="Converting...", text_color="blue")
+        threading.Thread(target=self._convert_thread, args=(inp, out_prefix, fmt, dpi), daemon=True).start()
+
+    def _convert_thread(self, inp, out, fmt, dpi):
+        success = self.compressor.convert_to_images(inp, out, fmt, dpi)
+        self.after(0, lambda: self.conv_status.configure(text="Done!" if success else "Failed", text_color="green" if success else "red"))
+        if success: self.after(0, messagebox.showinfo, "Success", "PDF converted to images!")
 
 if __name__ == "__main__":
     app = App()

@@ -58,3 +58,34 @@ class PDFCompressor:
         except subprocess.CalledProcessError as e:
             print(f"Error during compression: {e}")
             return False
+
+    def convert_to_images(self, input_path: str, output_prefix: str, format: str = "png", dpi: int = 150) -> bool:
+        """
+        Converts PDF pages to images.
+        """
+        if not os.path.exists(input_path):
+            raise FileNotFoundError(f"Input file not found: {input_path}")
+            
+        device = "png16m" if format == "png" else "jpeg"
+        # Output pattern for multiple pages: prefix_%03d.fmt
+        output_pattern = f"{output_prefix}_%03d.{format}"
+        
+        command = [
+            self.gs_command,
+            f"-sDEVICE={device}",
+            "-dTextAlphaBits=4",
+            "-dGraphicsAlphaBits=4",
+            f"-r{dpi}",
+            "-dNOPAUSE",
+            "-dQUIET",
+            "-dBATCH",
+            f"-sOutputFile={output_pattern}",
+            input_path
+        ]
+        
+        try:
+            subprocess.run(command, check=True)
+            return True
+        except subprocess.CalledProcessError as e:
+            print(f"Error during conversion: {e}")
+            return False

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PDF Multi-Tool
+Comment=Compress, Merge, Split, and Convert PDFs
+Exec=pdf-multi-tool
+Icon=pdf-multi-tool
+Terminal=false
+StartupNotify=true
+Categories=Utility;Office;
+Keywords=PDF;Compress;Merge;Split;Converter;

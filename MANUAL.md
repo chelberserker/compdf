@@ -1,5 +1,16 @@
 # PDF Compressor - User Manual
 
+## Installation (Ubuntu)
+
+To integrate this app into your system menu:
+1.  Open a terminal in the project folder.
+2.  Run the installation script:
+    ```bash
+    chmod +x install.sh
+    ./install.sh
+    ```
+3.  The app "PDF Multi-Tool" will now appear in your Applications menu.
+
 ## Overview
 The PDF Compressor is a simple desktop tool designed to reduce the file size of your PDF documents without complex configurations.
 
@@ -32,6 +43,25 @@ Select one of the following options from the dropdown menu to control the output
 - Upon completion, a popup message will visually confirm success.
 - The **Compressed Size** label will update to show you the new file size.
 - If the new size is not small enough, try selecting a lower quality setting (e.g., switch from *Ebook* to *Screen*) and running it again.
+
+### 5. Merging Files
+1.  Switch to the **Merge** tab.
+2.  Click **Add Files** to select multiple PDFs.
+3.  They will appear in the list. To clear the list, press **Clear**.
+4.  Click **Merge Files** to combine them into a single PDF.
+
+### 6. Splitting / Extracting Pages
+1.  Switch to the **Split** tab.
+2.  Select a Source PDF.
+3.  Enter the page range to extract (e.g., `1-3, 5` gets pages 1, 2, 3, and 5).
+4.  Click **Extract Pages**.
+
+### 7. Converting to Images
+1.  Switch to the **Convert** tab.
+2.  Select a Source PDF.
+3.  Choose format (**PNG** or **JPG**) and DPI (default 150).
+4.  Click **Convert to Images**.
+5.  You will be asked to save a "Prefix" (e.g. `page`). Files will be saved as `page_001.png`, `page_002.png`, etc.
 
 ## Troubleshooting
 
