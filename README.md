@@ -1,6 +1,6 @@
-# PDF Compressor for Ubuntu
+# PDF MultiTool for Ubuntu
 
-A simple, standalone Python application to compress PDF files on Ubuntu using the powerful Ghostscript engine.
+A simple, standalone Python application to compress/merge/split/convert PDF files on Ubuntu using the powerful Ghostscript engine.
 
 ![PDF Compressor](interface.png)
 
@@ -13,6 +13,9 @@ A simple, standalone Python application to compress PDF files on Ubuntu using th
   - **Printer**: High quality, print ready (300 dpi).
   - **Prepress**: Best quality, color handling preserved (300 dpi).
 - **Filesize Previews**: See original and compressed file sizes instantly.
+- **Merge**: Combine multiple PDFs into one.
+- **Split**: Extract specific pages (e.g. "1-5, 10").
+- **Convert**: Save PDF pages as PNG or JPEG images.
 - **Standalone Executable**: Runs without installing Python libraries (once built).
 - **Dark Mode**: Automatically adapts to your system theme.
 
@@ -51,6 +54,13 @@ If you have the binary provided in the `dist/` folder:
     python main.py
     ```
 
+## Installation
+
+To install the app with a desktop icon:
+```bash
+./install.sh
+```
+
 ## Building from Source
 
 To create the standalone executable yourself:
@@ -61,7 +71,7 @@ To create the standalone executable yourself:
     ```
 3.  Run the build script:
     ```bash
-    ./build.sh
+    ./build_app.sh
     ```
 4.  The output file will be in `dist/PDFCompressor`.
 
